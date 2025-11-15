@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Chants • Bibliothèque</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="./css/styles.css" rel="stylesheet" />
+</head>
+<body>
+  <header class="bar">
+    <div class="container">
+      <div class="brand">Chants</div>
+      <nav class="nav">
+        <a href="./index.html">Accueil</a>
+        <a href="./library.html" aria-current="page">Bibliothèque</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="section-head">
+      <h1>Bibliothèque</h1>
+      <div class="actions">
+        <button id="seedBtn" class="secondary">Exemples</button>
+        <button id="clearBtn" class="danger">Tout effacer</button>
+      </div>
+    </section>
+
+    <section class="two-cols">
+      <!-- Formulaire CRUD -->
+      <div class="card">
+        <div class="content">
+          <h2 id="formTitle">Ajouter / Éditer un chant</h2>
+          <form id="songForm">
+            <input type="hidden" id="songId" />
+            <div>
+              <label for="title">Titre</label>
+              <input id="title" required placeholder="Ex: Chant 1" />
+            </div>
+            <div class="row">
+              <div>
+                <label for="originalKey">Tonalité d’origine</label>
+                <input id="originalKey" required placeholder="Ex: C, G, F#, Bb" />
+              </div>
+              <div>
+                <label for="tags">Tags (optionnel)</label>
+                <input id="tags" placeholder="séparés par des virgules" />
+              </div>
+            </div>
+            <div>
+              <label for="chordpro">Contenu (ChordPro ou texte)</label>
+              <textarea id="chordpro" placeholder="{title: Chant 1}
+{key: C}
+[C]Paroles..."></textarea>
+            </div>
+            <div class="actions">
+              <button type="submit" id="submitBtn">Enregistrer</button>
+              <button type="button" class="secondary" id="resetBtn">Réinitialiser</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Liste -->
+      <div class="card">
+        <div class="content">
+          <h2>Liste des chants</h2>
+          <ul id="library" class="list"></ul>
+          <p id="emptyState" class="muted" hidden>Aucun chant.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./js/library.js" defer></script>
+</body>
+</html>
