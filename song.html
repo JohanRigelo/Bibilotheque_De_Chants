@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Chants • Affichage</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="./css/styles.css" rel="stylesheet" />
+</head>
+<body>
+  <header class="bar">
+    <div class="container">
+      <div class="brand">Chants</div>
+      <nav class="nav">
+        <a href="./index.html">Accueil</a>
+        <a href="./library.html">Bibliothèque</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero card">
+      <h1 id="songTitle">Titre du chant</h1>
+      <p id="songMeta" class="muted"></p>
+    </section>
+
+    <section class="card">
+      <div class="content">
+        <!-- Ici on mettra le rendu accords au-dessus du texte -->
+        <pre id="songBody" class="lyrics"></pre>
+        <p id="songError" class="muted" hidden>Chant introuvable.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container foot">
+    <small class="muted">© Chants — prototype</small>
+  </footer>
+ 
+  <script src="./js/song.js" defer></script>
+</body>
+</html>

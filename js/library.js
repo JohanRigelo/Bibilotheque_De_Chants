@@ -1,32 +1,95 @@
-// ---------- Helpers & stockage ----------
+// ---------- Aide & stockage local ----------
+// Clef utilisée dans localStorage pour persister la bibliothèque
 const STORAGE_KEY = "songlib_v1";
-const $ = (s, el=document) => el.querySelector(s);
+
+// Petit sélecteur DOM : `$(selector)` retourne le premier élément correspondant
+const $ = (s, el = document) => el.querySelector(s);
+
+// Générateur d'ID unique : utilise crypto.randomUUID si disponible
 const uid = () => (crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2));
 
-const loadLib = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? []; } catch { return []; } };
-const saveLib = (lib) => localStorage.setItem(STORAGE_KEY, JSON.stringify(lib));
+// Charger la bibliothèque depuis localStorage (retourne toujours un tableau)
+function loadLib() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? [];
+  } catch (err) {
+    return [];
+  }
+}
 
+// Sauvegarder la bibliothèque dans localStorage
+function saveLib(lib) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(lib));
+}
+
+// État en mémoire de la bibliothèque (chargée au démarrage)
 let LIB = loadLib();
 
-// ---------- Modèle ----------
-const normTags = v => !v ? [] : String(v).split(",").map(t=>t.trim()).filter(Boolean);
-const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
+// ---------- Modèle / utilitaires ----------
+// Normaliser une chaîne de tags séparés par des virgules en tableau propre
+function normTags(v) {
+  if (!v) return [];
+  return String(v)
+    .split(",")
+    .map(t => t.trim())
+    .filter(Boolean);
+}
+
+// Échapper du texte pour l'insérer en HTML (prévenir l'injection)
+function esc(s) {
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
 
 // ---------- CRUD ----------
-function createSong({ title, originalKey, chordpro="", tags=[] }){
+// ---------- CRUD (création / lecture / mise à jour / suppression) ----------
+function createSong({ title, originalKey, chordpro = "", tags = [] }) {
   const now = Date.now();
-  const song = { id: uid(), title: title.trim(), originalKey: originalKey.trim(), chordpro, tags: normTags(tags), createdAt: now, updatedAt: now };
-  LIB.push(song); saveLib(LIB); return song;
+  const song = {
+    id: uid(),
+    title: title.trim(),
+    originalKey: originalKey.trim(),
+    chordpro,
+    tags: normTags(tags),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  LIB.push(song);
+  saveLib(LIB);
+  return song;
 }
-function readSong(id){ return LIB.find(s=>s.id===id) || null; }
-function updateSong(id, patch){
-  const i = LIB.findIndex(s=>s.id===id); if(i===-1) return null;
-  LIB[i] = { ...LIB[i], ...patch, tags: patch.tags ? normTags(patch.tags) : LIB[i].tags, updatedAt: Date.now() };
-  saveLib(LIB); return LIB[i];
+
+function readSong(id) {
+  return LIB.find(s => s.id === id) || null;
 }
-function deleteSong(id){ LIB = LIB.filter(s=>s.id!==id); saveLib(LIB); }
+
+function updateSong(id, patch) {
+  const i = LIB.findIndex(s => s.id === id);
+  if (i === -1) return null;
+
+  LIB[i] = {
+    ...LIB[i],
+    ...patch,
+    tags: patch.tags ? normTags(patch.tags) : LIB[i].tags,
+    updatedAt: Date.now(),
+  };
+
+  saveLib(LIB);
+  return LIB[i];
+}
+
+function deleteSong(id) {
+  LIB = LIB.filter(s => s.id !== id);
+  saveLib(LIB);
+}
 
 // ---------- UI ----------
+// ---------- Références DOM ----------
 const elForm   = $("#songForm");
 const elId     = $("#songId");
 const elTitle  = $("#title");
@@ -55,12 +118,12 @@ function renderList() {
     li.className = "item";
     const date = new Date(s.updatedAt).toLocaleString();
 
-    // Bloc de contenu du chant
+    // Bloc de contenu du chant (si texte ChordPro présent)
     const contentBlock = s.chordpro && s.chordpro.trim()
-      ? `<details>
+      ? (`<details>
            <summary>Voir le contenu</summary>
            <pre class="lyrics">${esc(s.chordpro)}</pre>
-         </details>`
+         </details>`)
       : `<p class="meta">Aucun contenu saisi.</p>`;
 
     li.innerHTML = `
@@ -83,7 +146,8 @@ function renderList() {
 
 
 function resetForm(){
-  elForm.reset(); elId.value = "";
+  elForm.reset();
+  elId.value = "";
   elSubmit.textContent = "Enregistrer";
   $("#formTitle").textContent = "Ajouter / Éditer un chant";
   elTitle.focus();
@@ -103,27 +167,55 @@ function fillForm(song){
 // ---------- Events ----------
 elForm.addEventListener("submit", (e)=>{
   e.preventDefault();
-  const payload = { title: elTitle.value, originalKey: elKey.value, chordpro: elText.value, tags: elTags.value };
-  if(!payload.title.trim() || !payload.originalKey.trim()){ alert("Titre et tonalité d’origine requis."); return; }
+  const payload = {
+    title: elTitle.value,
+    originalKey: elKey.value,
+    chordpro: elText.value,
+    tags: elTags.value,
+  };
+
+  if (!payload.title.trim() || !payload.originalKey.trim()) {
+    alert("Titre et tonalité d’origine requis.");
+    return;
+  }
 
   const id = elId.value;
-  if(id){
-    updateSong(id, { title: payload.title.trim(), originalKey: payload.originalKey.trim(), chordpro: payload.chordpro, tags: payload.tags });
+  if (id) {
+    updateSong(id, {
+      title: payload.title.trim(),
+      originalKey: payload.originalKey.trim(),
+      chordpro: payload.chordpro,
+      tags: payload.tags,
+    });
   } else {
     createSong(payload);
   }
-  renderList(); resetForm();
+
+  renderList();
+  resetForm();
 });
 
 elReset.addEventListener("click", resetForm);
 
 elList.addEventListener("click", (e)=>{
-  const btn = e.target.closest("button"); if(!btn) return;
+  const btn = e.target.closest("button");
+  if (!btn) return;
+
   const { id, act } = btn.dataset;
-  if(act === "edit"){ const s = readSong(id); if(s) fillForm(s); }
-  if(act === "del"){
-    const s = readSong(id); if(!s) return;
-    if(confirm(`Supprimer « ${s.title} » ?`)){ deleteSong(id); renderList(); if(elId.value===id) resetForm(); }
+
+  if (act === "edit") {
+    const s = readSong(id);
+    if (s) fillForm(s);
+  }
+
+  if (act === "del") {
+    const s = readSong(id);
+    if (!s) return;
+    if (confirm(`Supprimer « ${s.title} » ?`)) {
+      deleteSong(id);
+      renderList();
+      if (elId.value === id) resetForm();
+    }
   }
 });
 
@@ -145,4 +237,6 @@ elClear.addEventListener("click", ()=>{
 // Init
 renderList();
 // UX: Enter sur le titre pour créer vite quand on n’édite pas
-elTitle.addEventListener("keydown", e=>{ if(e.key==="Enter" && !elId.value) elForm.requestSubmit(); });
+elTitle.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !elId.value) elForm.requestSubmit();
+});
